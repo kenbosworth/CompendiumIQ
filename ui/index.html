@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CompendiumIQ — WCAB Precedent Search (Pilot)</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --sidebar-bg: #221d1a;
+    --sidebar-text: #e8e2da;
+    --sidebar-muted: #a89e92;
+    --sidebar-hover: #322b26;
+    --sidebar-active: #3c332c;
+    --panel: #ffffff;
+    --border: #e5e2da;
+    --text: #201d19;
+    --muted: #6e6a62;
+    --accent: #8a4a2f;
+    --accent-hover: #723b24;
+    --accent-bg: #f3e5da;
+    --user-bubble: #2b241f;
+    --user-bubble-text: #f5f1ea;
+    --badge-enbanc: #2f4a3c;
+    --badge-enbanc-bg: #e2ece5;
+    --badge-panel: #3c4a6b;
+    --badge-panel-bg: #e3e7f2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  .sidebar-header {
+    padding: 18px 16px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .brand {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #b56a44, #8a4a2f);
+    flex-shrink: 0;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--sidebar-muted);
+    margin-top: 2px;
+  }
+  .new-chat-btn {
+    margin: 12px 16px 8px;
+    padding: 9px 12px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.16);
+    color: var(--sidebar-text);
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .new-chat-btn:hover { background: var(--sidebar-hover); }
+  .history-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sidebar-muted);
+    padding: 14px 16px 6px;
+  }
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 12px;
+  }
+  .history-item {
+    padding: 9px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: var(--sidebar-text);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
+  .history-item:hover { background: var(--sidebar-hover); }
+  .history-item.active { background: var(--sidebar-active); }
+  .history-empty {
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: var(--sidebar-muted);
+  }
+  .sidebar-footer {
+    padding: 12px 16px 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px;
+    color: var(--sidebar-muted);
+  }
+
+  /* ---------- Main column ---------- */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+  }
+  .thread {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 24px 16px;
+  }
+  .thread-inner {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .empty-state {
+    max-width: 620px;
+    margin: 10vh auto 0;
+    text-align: center;
+  }
+  .empty-state h1 {
+    font-size: 24px;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .empty-state p {
+    color: var(--muted);
+    font-size: 14.5px;
+    margin: 0 0 24px;
+  }
+  .examples {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .example-card {
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .example-card:hover { border-color: var(--accent); }
+
+  .turn { margin-bottom: 28px; }
+  .turn-user {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 14px;
+  }
+  .bubble-user {
+    background: var(--user-bubble);
+    color: var(--user-bubble-text);
+    padding: 10px 16px;
+    border-radius: 14px 14px 3px 14px;
+    max-width: 80%;
+    font-size: 14.5px;
+    white-space: pre-wrap;
+  }
+  .turn-assistant { }
+  .answer-text {
+    font-size: 15px;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+  .thinking {
+    color: var(--muted);
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  .sources-toggle {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--accent-bg);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--accent);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .sources-toggle:hover { border-color: var(--accent); }
+  .sources-toggle .doc-icon { flex-shrink: 0; }
+  .sources-toggle .sources-toggle-label { flex: 1; text-align: left; }
+  .sources-toggle .count-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 999px;
+  }
+  .sources-toggle .chev { transition: transform 0.15s; display: inline-block; flex-shrink: 0; }
+  .sources-toggle.open .chev { transform: rotate(90deg); }
+  .sources-list { display: none; padding-top: 2px; }
+  .sources-list.open { display: block; }
+
+  .source {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .source-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+  .source-title { font-weight: 600; font-size: 14px; }
+  .source-meta { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.en_banc { color: var(--badge-enbanc); background: var(--badge-enbanc-bg); }
+  .badge.significant_panel { color: var(--badge-panel); background: var(--badge-panel-bg); }
+  .meta-text { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .excerpt {
+    font-size: 13px;
+    color: var(--text);
+    white-space: pre-wrap;
+    max-height: 4.6em;
+    overflow: hidden;
+  }
+  .excerpt.expanded { max-height: none; }
+  .excerpt-toggle {
+    all: unset;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 12px;
+    margin-top: 5px;
+    display: inline-block;
+  }
+  .source-link {
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+    margin-top: 7px;
+    display: inline-block;
+  }
+  .source-link:hover { text-decoration: underline; }
+
+  .error-bubble {
+    background: #fbeaea;
+    border: 1px solid #e4b8b8;
+    color: #8a2f2f;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    white-space: pre-wrap;
+  }
+
+  /* ---------- Composer ---------- */
+  .composer-wrap {
+    padding: 12px 24px 20px;
+    background: linear-gradient(var(--bg-transparent, transparent), var(--bg) 40%);
+  }
+  .composer {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 6px 6px 16px;
+    align-items: flex-end;
+  }
+  .composer textarea {
+    flex: 1;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+    font-size: 14.5px;
+    padding: 10px 0;
+    max-height: 140px;
+    background: transparent;
+    color: var(--text);
+  }
+  .send-btn {
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--accent-hover); }
+  .send-btn:disabled { opacity: 0.4; cursor: default; }
+  .composer-hint {
+    max-width: 760px;
+    margin: 8px auto 0;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand"><span class="brand-mark"></span>CompendiumIQ</div>
+      <div class="brand-sub">WCAB Precedent Search — Pilot</div>
+    </div>
+    <button class="new-chat-btn" id="new-chat-btn">+ New search</button>
+    <div class="history-label">History</div>
+    <div class="history-list" id="history-list">
+      <div class="history-empty" id="history-empty">No searches yet</div>
+    </div>
+    <div class="sidebar-footer">California WCAB En Banc &amp; Significant Panel decisions</div>
+  </div>
+
+  <div class="main">
+    <div class="thread" id="thread">
+      <div class="thread-inner" id="thread-inner">
+        <div class="empty-state" id="empty-state">
+          <h1>Search California WCAB precedent</h1>
+          <p>Ask a question in plain English. Answers are grounded only in retrieved En Banc &amp; Significant Panel decisions, with page-linked citations.</p>
+          <div class="examples">
+            <button class="example-card" type="button" data-q="What is the standard for apportioning permanent disability to a prior injury?">What is the standard for apportioning permanent disability to a prior injury?</button>
+            <button class="example-card" type="button" data-q="When can a Workers' Compensation Administrative Law Judge be disqualified for bias?">When can a Workers' Compensation Administrative Law Judge be disqualified for bias?</button>
+            <button class="example-card" type="button" data-q="What happens to overlapping permanent disability awards for the same body part?">What happens to overlapping permanent disability awards for the same body part?</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer" id="composer-form">
+        <textarea id="composer-input" rows="1" placeholder="Ask a follow-up or a new question…"></textarea>
+        <button type="submit" class="send-btn" id="send-btn">Send</button>
+      </form>
+      <div class="composer-hint">Answers are drafted from retrieved excerpts only — always verify against the linked source page.</div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'compendiumiq_conversations_v1';
+
+const threadEl = document.getElementById('thread');
+const threadInnerEl = document.getElementById('thread-inner');
+const emptyStateEl = document.getElementById('empty-state');
+const historyListEl = document.getElementById('history-list');
+const historyEmptyEl = document.getElementById('history-empty');
+const newChatBtn = document.getElementById('new-chat-btn');
+const composerForm = document.getElementById('composer-form');
+const composerInput = document.getElementById('composer-input');
+const sendBtn = document.getElementById('send-btn');
+
+/** conversations: [{id, title, messages: [{role, content, sources?, error?}]}] */
+let conversations = loadConversations();
+let currentId = null;
+
+function loadConversations() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveConversations() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+  } catch (e) {
+    /* ignore quota/private-mode errors — history just won't persist */
+  }
+}
+
+function getCurrent() {
+  return conversations.find(c => c.id === currentId) || null;
+}
+
+function startNewConversation() {
+  currentId = null;
+  renderThread();
+  renderHistory();
+  composerInput.focus();
+}
+
+function renderHistory() {
+  historyListEl.querySelectorAll('.history-item').forEach(el => el.remove());
+  historyEmptyEl.style.display = conversations.length ? 'none' : 'block';
+
+  [...conversations].reverse().forEach(conv => {
+    const item = document.createElement('div');
+    item.className = 'history-item' + (conv.id === currentId ? ' active' : '');
+    item.textContent = conv.title;
+    item.addEventListener('click', () => {
+      currentId = conv.id;
+      renderThread();
+      renderHistory();
+    });
+    historyListEl.appendChild(item);
+  });
+}
+
+function autoResize() {
+  composerInput.style.height = 'auto';
+  composerInput.style.height = Math.min(composerInput.scrollHeight, 140) + 'px';
+}
+
+function renderSource(src) {
+  const el = document.createElement('div');
+  el.className = 'source';
+
+  const head = document.createElement('div');
+  head.className = 'source-head';
+
+  const title = document.createElement('div');
+  title.className = 'source-title';
+  title.textContent = src.case_name;
+  head.appendChild(title);
+
+  const meta = document.createElement('div');
+  meta.className = 'source-meta';
+
+  const badge = document.createElement('span');
+  badge.className = 'badge ' + (src.category === 'en_banc' ? 'en_banc' : 'significant_panel');
+  badge.textContent = src.category === 'en_banc' ? 'En Banc' : 'Sig. Panel';
+  meta.appendChild(badge);
+
+  if (src.page_number) {
+    const page = document.createElement('span');
+    page.className = 'meta-text';
+    page.textContent = 'p. ' + src.page_number;
+    meta.appendChild(page);
+  }
+
+  const sim = document.createElement('span');
+  sim.className = 'meta-text';
+  sim.textContent = Math.round(src.similarity * 100) + '% match';
+  meta.appendChild(sim);
+
+  head.appendChild(meta);
+  el.appendChild(head);
+
+  const excerpt = document.createElement('div');
+  excerpt.className = 'excerpt';
+  excerpt.textContent = src.content;
+  el.appendChild(excerpt);
+
+  const toggle = document.createElement('button');
+  toggle.className = 'excerpt-toggle';
+  toggle.type = 'button';
+  toggle.textContent = 'Show more';
+  toggle.addEventListener('click', () => {
+    const expanded = excerpt.classList.toggle('expanded');
+    toggle.textContent = expanded ? 'Show less' : 'Show more';
+  });
+  el.appendChild(toggle);
+
+  const link = document.createElement('a');
+  link.className = 'source-link';
+  link.href = src.page_number ? (src.pdf_url + '#page=' + src.page_number) : src.pdf_url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = src.page_number
+    ? ('View original PDF (page ' + src.page_number + ') ->')
+    : 'View original PDF ->';
+  el.appendChild(document.createElement('br'));
+  el.appendChild(link);
+
+  return el;
+}
+
+function renderTurn(msg) {
+  const turn = document.createElement('div');
+  turn.className = 'turn';
+
+  if (msg.role === 'user') {
+    turn.classList.add('turn-user');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble-user';
+    bubble.textContent = msg.content;
+    turn.appendChild(bubble);
+    return turn;
+  }
+
+  turn.classList.add('turn-assistant');
+
+  if (msg.error) {
+    const err = document.createElement('div');
+    err.className = 'error-bubble';
+    err.textContent = msg.error;
+    turn.appendChild(err);
+    return turn;
+  }
+
+  if (msg.pending) {
+    const thinking = document.createElement('div');
+    thinking.className = 'thinking';
+    thinking.textContent = 'Searching precedent…';
+    turn.appendChild(thinking);
+    return turn;
+  }
+
+  const answer = document.createElement('div');
+  answer.className = 'answer-text';
+  answer.textContent = msg.content;
+  turn.appendChild(answer);
+
+  if (msg.sources && msg.sources.length) {
+    const toggle = document.createElement('button');
+    toggle.className = 'sources-toggle';
+    toggle.type = 'button';
+
+    const icon = document.createElement('span');
+    icon.className = 'doc-icon';
+    icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>';
+    toggle.appendChild(icon);
+
+    const label = document.createElement('span');
+    label.className = 'sources-toggle-label';
+    label.textContent = msg.sources.length === 1 ? 'View source case' : 'View source cases';
+    toggle.appendChild(label);
+
+    const count = document.createElement('span');
+    count.className = 'count-badge';
+    count.textContent = String(msg.sources.length);
+    toggle.appendChild(count);
+
+    const chev = document.createElement('span');
+    chev.className = 'chev';
+    chev.textContent = '›';
+    toggle.appendChild(chev);
+
+    const list = document.createElement('div');
+    list.className = 'sources-list';
+    msg.sources.forEach(src => list.appendChild(renderSource(src)));
+
+    toggle.addEventListener('click', () => {
+      const open = toggle.classList.toggle('open');
+      list.classList.toggle('open', open);
+    });
+
+    turn.appendChild(toggle);
+    turn.appendChild(list);
+  }
+
+  return turn;
+}
+
+function renderThread() {
+  threadInnerEl.innerHTML = '';
+  const conv = getCurrent();
+
+  if (!conv || conv.messages.length === 0) {
+    threadInnerEl.appendChild(emptyStateEl);
+    emptyStateEl.style.display = 'block';
+    return;
+  }
+
+  emptyStateEl.style.display = 'none';
+  conv.messages.forEach(msg => threadInnerEl.appendChild(renderTurn(msg)));
+  threadEl.scrollTop = threadEl.scrollHeight;
+}
+
+document.querySelectorAll('.example-card').forEach(btn => {
+  btn.addEventListener('click', () => {
+    composerInput.value = btn.dataset.q;
+    autoResize();
+    composerForm.requestSubmit();
+  });
+});
+
+newChatBtn.addEventListener('click', startNewConversation);
+composerInput.addEventListener('input', autoResize);
+composerInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    composerForm.requestSubmit();
+  }
+});
+
+composerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const question = composerInput.value.trim();
+  if (!question) return;
+
+  let conv = getCurrent();
+  if (!conv) {
+    conv = {
+      id: 'c' + Date.now(),
+      title: question.length > 48 ? question.slice(0, 48) + '…' : question,
+      messages: [],
+    };
+    conversations.push(conv);
+    currentId = conv.id;
+  }
+
+  conv.messages.push({ role: 'user', content: question });
+  const pendingMsg = { role: 'assistant', content: '', pending: true };
+  conv.messages.push(pendingMsg);
+
+  composerInput.value = '';
+  autoResize();
+  sendBtn.disabled = true;
+  renderThread();
+  renderHistory();
+
+  try {
+    const apiMessages = conv.messages
+      .filter(m => !m.pending)
+      .map(m => ({ role: m.role, content: m.content }));
+
+    const resp = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: apiMessages, top_k: 6 }),
+    });
+
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(body.detail || ('Request failed (' + resp.status + ')'));
+    }
+
+    const data = await resp.json();
+    Object.assign(pendingMsg, { content: data.answer, sources: data.sources, pending: false });
+  } catch (err) {
+    Object.assign(pendingMsg, { pending: false, error: err.message || String(err) });
+  } finally {
+    sendBtn.disabled = false;
+    saveConversations();
+    renderThread();
+    renderHistory();
+    composerInput.focus();
+  }
+});
+
+renderThread();
+renderHistory();
+</script>
+</body>
+</html>

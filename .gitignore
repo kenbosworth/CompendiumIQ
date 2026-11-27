@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+scraper/wcab_corpus/pdfs/
+scraper/wcab_corpus/text/
+
+# Internal working notes (not for the public repo)
+CLAUDE.md
+.DS_Store
